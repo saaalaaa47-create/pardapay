@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "@anomaorg/anoma-app-sdk": "2.0.1"
+  },
+  "description": "Private payment counter for local vendors, AnomaPay track, BNB Chain Privacy Hackathon",
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "name": "pardapay",
+  "private": true,
+  "scripts": {
+    "test": "node test.mjs && node test-sdk.mjs",
+    "build:sdk": "esbuild lib/sdk-entry.js --bundle --format=esm --platform=browser --outfile=vendor/sdk/bundle.js && mkdir -p generated/web/wasm-bindgen && cp node_modules/@anomaorg/arm-bindings/generated/web/wasm-bindgen/index_bg.wasm generated/web/wasm-bindgen/"
+  },
+  "type": "module",
+  "version": "1.0.0",
+  "devDependencies": {
+    "esbuild": "0.25.5"
+  }
+}

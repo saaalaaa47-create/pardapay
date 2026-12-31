@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PardaPay — Rate private, payment pakka | AnomaPay on BNB Chain</title>
+<meta name="description" content="Private payment requests for wedding vendors, freelancers and local shops. Your rate stays between you and your customer — powered by AnomaPay shielded payments on BNB Smart Chain.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23120a1f'/%3E%3Cpath d='M28 78V22h26a18 18 0 0 1 0 36H40' stroke='%23f0b90b' stroke-width='11' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="PardaPay home">
+    <span class="brand-mark">P</span>
+    <span>Parda<strong>Pay</strong></span>
+  </a>
+  <nav>
+    <a href="#create" data-i18n="navCreate">Create request</a>
+    <a href="#check" data-i18n="navCheck">Check address</a>
+    <a href="#how" data-i18n="navHow">How privacy works</a>
+  </nav>
+  <button id="langToggle" class="ghost" type="button">हिंदी</button>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">BNB Chain Privacy Hackathon · AnomaPay track</p>
+    <h1 data-i18n="heroTitle">Rate private.<br>Payment pakka.</h1>
+    <p class="lede" data-i18n="heroLede">
+      Wedding vendors, freelancers and local shops: send a payment request whose
+      amount only you and your customer can see. Competitors watching the chain
+      learn nothing about your rate card.
+    </p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#create" data-i18n="heroCta">Create a private request</a>
+      <a class="btn" href="https://anomapay.app" target="_blank" rel="noopener" data-i18n="heroApp">Open AnomaPay</a>
+    </div>
+    <ul class="trust-row">
+      <li data-i18n="trust1">No account here</li>
+      <li data-i18n="trust2">Invoice lives in the link, not a server</li>
+      <li data-i18n="trust3">Pay Address checksum verified</li>
+      <li data-i18n="trust4">Hindi + English</li>
+    </ul>
+  </section>
+
+  <!-- Payer view (shown when the URL carries an invoice) -->
+  <section id="payer" class="card payer" hidden>
+    <p class="eyebrow" data-i18n="payerEyebrow">Private payment request</p>
+    <h2 id="payerTitle"></h2>
+    <p class="amount" id="payerAmount"></p>
+    <dl class="meta" id="payerMeta"></dl>
+    <div class="privacy-grid">
+      <div class="privacy-box public">
+        <h3 data-i18n="publicSees">The public chain sees</h3>
+        <ul id="publicSees"></ul>
+      </div>
+      <div class="privacy-box private">
+        <h3 data-i18n="publicCannot">The public cannot see</h3>
+        <ul id="publicCannot"></ul>
+      </div>
+    </div>
+    <p class="honest" data-i18n="payerHonest">
+      Settlement happens inside AnomaPay. PardaPay never holds your money or keys,
+      and this page shows no fake transaction.
+    </p>
+    <div class="row">
+      <button id="copyPayAddress" class="btn primary" type="button" data-i18n="copyAddr">Copy Pay Address</button>
+      <a class="btn" href="https://anomapay.app" target="_blank" rel="noopener" data-i18n="payInApp">Pay in AnomaPay</a>
+    </div>
+    <p class="mono small" id="payerFingerprint"></p>
+  </section>
+
+  <!-- Vendor: create request -->
+  <section id="create" class="card">
+    <h2 data-i18n="createTitle">Create a private payment request</h2>
+    <p class="sub" data-i18n="createSub">
+      Paste your AnomaPay Pay Address (from anomapay.app), set the amount, share the link on WhatsApp.
+    </p>
+    <form id="invoiceForm" novalidate>
+      <label><span data-i18n="fVendor">Your business name</span>
+        <input name="vendor" required maxlength="60" placeholder="Phritul Films" autocomplete="organization">
+      </label>
+      <label><span data-i18n="fService">Service</span>
+        <input name="service" required maxlength="80" placeholder="Wedding film advance">
+      </label>
+      <div class="grid2">
+        <label><span data-i18n="fAmount">Amount</span>
+          <input name="amount" required type="number" min="0.01" step="0.01" placeholder="250">
+        </label>
+        <label><span data-i18n="fToken">Token (BNB Smart Chain)</span>
+          <select name="token"><option>USDT</option><option>USDC</option></select>
+        </label>
+      </div>
+      <div class="grid2">
+        <label><span data-i18n="fDue">Due date (optional)</span>
+          <input name="due" type="date">
+        </label>
+        <label><span data-i18n="fMemo">Memo (only customer sees it)</span>
+          <input name="memo" maxlength="140" placeholder="50% advance, balance on delivery">
+        </label>
+      </div>
+      <label><span data-i18n="fAddress">Your AnomaPay Pay Address</span>
+        <textarea name="payAddress" required rows="3" spellcheck="false"
+          placeholder="Paste the long Pay Address from AnomaPay"></textarea>
+        <small id="addressStatus" class="status"></small>
+      </label>
+      <div class="row">
+        <button id="createPayAddress" class="btn" type="button" data-i18n="createAddr">No Pay Address yet? Create one here (official SDK)</button>
+        <button id="downloadKeyring" class="btn" type="button" hidden data-i18n="dlKeyring">Download keyring backup (private!)</button>
+      </div>
+      <p class="honest" id="keyringWarn" hidden data-i18n="keyringWarn">
+        Your Pay Address was created in this browser with the official AnomaPay SDK.
+        Download the keyring backup and keep it secret and safe — anyone with that file
+        controls the address, and nobody (not even us) can recover it for you.
+        Settlement still happens in the AnomaPay app.
+      </p>
+      <p id="formErrors" class="errors" role="alert"></p>
+      <button class="btn primary big" type="submit" data-i18n="makeLink">Make private link</button>
+    </form>
+
+    <div id="linkOut" hidden>
+      <label><span data-i18n="yourLink">Your private request link</span>
+        <input id="invoiceLink" readonly>
+      </label>
+      <div class="row">
+        <button id="copyLink" class="btn primary" type="button" data-i18n="copyLink">Copy link</button>
+        <a id="whatsappShare" class="btn" target="_blank" rel="noopener" data-i18n="shareWa">Share on WhatsApp</a>
+        <a id="previewLink" class="btn" target="_blank" rel="noopener" data-i18n="preview">Preview payer view</a>
+      </div>
+
+      <h3 data-i18n="receiptTitle">Selective-disclosure receipt</h3>
+      <p class="sub" data-i18n="receiptSub">
+        Family or accountant asks “kitna mila?” — reveal only what you choose.
+        The file carries a SHA-256 hash of the full invoice, so edits are detectable.
+      </p>
+      <div class="checks">
+        <label><input type="checkbox" id="revVendor" checked> <span data-i18n="rVendor">Business name</span></label>
+        <label><input type="checkbox" id="revService" checked> <span data-i18n="rService">Service</span></label>
+        <label><input type="checkbox" id="revAmount"> <span data-i18n="rAmount">Amount</span></label>
+        <label><input type="checkbox" id="revDue" checked> <span data-i18n="rDue">Due date</span></label>
+        <label><input type="checkbox" id="revMemo"> <span data-i18n="rMemo">Memo</span></label>
+      </div>
+      <button id="downloadReceipt" class="btn" type="button" data-i18n="dlReceipt">Download receipt (JSON)</button>
+    </div>
+  </section>
+
+  <!-- Address checker -->
+  <section id="check" class="card">
+    <h2 data-i18n="checkTitle">Check a Pay Address before you pay</h2>
+    <p class="sub" data-i18n="checkSub">
+      One wrong character can send money to nobody. We verify the 135-byte structure
+      and CRC32 checksum from the official AnomaPay specification — in your browser.
+    </p>
+    <label><span data-i18n="checkLabel">Pay Address</span>
+      <textarea id="checkInput" rows="3" spellcheck="false" placeholder="Paste Pay Address"></textarea>
+    </label>
+    <button id="checkBtn" class="btn primary" type="button" data-i18n="checkBtn">Verify checksum</button>
+    <div id="checkOut" class="check-out" aria-live="polite"></div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="card">
+    <h2 data-i18n="howTitle">How the privacy actually works</h2>
+    <ol class="steps">
+      <li><strong data-i18n="s1t">Deposit (public edge).</strong>
+        <span data-i18n="s1">Moving USDT into AnomaPay is visible on BNB Chain, like walking into a bank.</span></li>
+      <li><strong data-i18n="s2t">Shielded middle (private).</strong>
+        <span data-i18n="s2">Inside the shielded pool, who paid whom and how much is visible only to the two parties. The pool total stays public; ownership inside does not.</span></li>
+      <li><strong data-i18n="s3t">Withdraw (public edge).</strong>
+        <span data-i18n="s3">Cashing out to a normal wallet is visible again. PardaPay says this plainly — no “100% invisible” claims.</span></li>
+    </ol>
+    <p class="honest" data-i18n="scopeHonest">
+      Honest scope: PardaPay is the request + receipt layer. Real shielded settlement
+      runs in AnomaPay (live on BNB Smart Chain). In-page Pay Address creation uses the
+      official @anomaorg/anoma-app-sdk (bundled in this repo, runs in your browser,
+      keys never leave your device). No funds move on this page, and no transaction
+      hash is ever faked.
+    </p>
+  </section>
+
+  <footer>
+    <p>PardaPay · Built for the BNB Chain Privacy Hackathon (AnomaPay track) ·
+      <a href="https://docs.anoma.net/anoma-pay-introduction" target="_blank" rel="noopener">AnomaPay docs</a> ·
+      <a href="https://www.bnbchain.org/en/blog/introducing-the-bnb-chain-privacy-hackathon-with-65-000-in-base-prizes" target="_blank" rel="noopener">Hackathon</a>
+    </p>
+    <p class="small" data-i18n="footNote">Independent project. Not affiliated with Anoma or BNB Chain. AI-assisted build, disclosed.</p>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
