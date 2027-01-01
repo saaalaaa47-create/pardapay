@@ -37,7 +37,7 @@
     </div>
     <ul class="trust-row">
       <li data-i18n="trust1">No account here</li>
-      <li data-i18n="trust2">Invoice lives in the link, not a server</li>
+      <li data-i18n="trust2">Invoice lives in the link, not a server — anyone holding the link can read it</li>
       <li data-i18n="trust3">Pay Address checksum verified</li>
       <li data-i18n="trust4">Hindi + English</li>
     </ul>
@@ -59,12 +59,27 @@
         <ul id="publicCannot"></ul>
       </div>
     </div>
+    <p class="honest warn" data-i18n="addrSubWarn">
+      ⚠ Checksum ≠ identity. The checksum catches typos, but an attacker's own
+      valid Pay Address also passes. Before paying, confirm the fingerprint
+      below with the vendor on a number/channel you already trust (call them) —
+      never trust a fingerprint sent in the same chat as this link.
+    </p>
+    <label class="confirm-step"><input type="checkbox" id="confirmFingerprint">
+      <span data-i18n="confirmFp">I confirmed this fingerprint with the vendor outside this link/chat</span>
+    </label>
     <p class="honest" data-i18n="payerHonest">
       Settlement happens inside AnomaPay. PardaPay never holds your money or keys,
       and this page shows no fake transaction.
     </p>
+    <ol class="steps" id="handoffSteps">
+      <li data-i18n="h1">Copy the Pay Address below.</li>
+      <li data-i18n="h2">Open AnomaPay and paste it there. The amount and token you enter in AnomaPay are final — this page cannot move or confirm money.</li>
+      <li data-i18n="h3">In AnomaPay, re-check fingerprint, amount and token before confirming. If anything differs from this page, STOP and call the vendor.</li>
+      <li data-i18n="h4">After paying, ask the vendor to confirm receipt inside AnomaPay. A PardaPay record alone is not proof of payment.</li>
+    </ol>
     <div class="row">
-      <button id="copyPayAddress" class="btn primary" type="button" data-i18n="copyAddr">Copy Pay Address</button>
+      <button id="copyPayAddress" class="btn primary" type="button" disabled data-i18n="copyAddr">Copy Pay Address</button>
       <a class="btn" href="https://anomapay.app" target="_blank" rel="noopener" data-i18n="payInApp">Pay in AnomaPay</a>
     </div>
     <p class="mono small" id="payerFingerprint"></p>
@@ -95,7 +110,7 @@
         <label><span data-i18n="fDue">Due date (optional)</span>
           <input name="due" type="date">
         </label>
-        <label><span data-i18n="fMemo">Memo (only customer sees it)</span>
+        <label><span data-i18n="fMemo">Memo (anyone holding the link sees it)</span>
           <input name="memo" maxlength="140" placeholder="50% advance, balance on delivery">
         </label>
       </div>
@@ -106,19 +121,34 @@
       </label>
       <div class="row">
         <button id="createPayAddress" class="btn" type="button" data-i18n="createAddr">No Pay Address yet? Create one here (official SDK)</button>
-        <button id="downloadKeyring" class="btn" type="button" hidden data-i18n="dlKeyring">Download keyring backup (private!)</button>
+        <button id="downloadKeyring" class="btn" type="button" hidden data-i18n="dlKeyring">Download encrypted keyring backup</button>
       </div>
-      <p class="honest" id="keyringWarn" hidden data-i18n="keyringWarn">
+      <p class="honest warn" id="keyringWarn" hidden data-i18n="keyringWarn">
         Your Pay Address was created in this browser with the official AnomaPay SDK.
-        Download the keyring backup and keep it secret and safe — anyone with that file
-        controls the address, and nobody (not even us) can recover it for you.
+        The backup is password-encrypted (AES-256-GCM) before download — plaintext
+        is never saved. Anyone with the file AND password controls the address.
+        Store it offline, never share or upload it, and remember the password:
+        if you lose either, nobody (not even us) can recover your funds.
         Settlement still happens in the AnomaPay app.
       </p>
+      <label id="keyringPwWrap" hidden><span data-i18n="keyringPw">Backup password (min 10 characters — you must remember it)</span>
+        <input id="keyringPassword" type="password" minlength="10" autocomplete="new-password">
+      </label>
       <p id="formErrors" class="errors" role="alert"></p>
       <button class="btn primary big" type="submit" data-i18n="makeLink">Make private link</button>
     </form>
 
     <div id="linkOut" hidden>
+      <p class="honest warn" data-i18n="linkWarn">
+        ⚠ Treat this link like a cash note. The invoice sits in the URL fragment,
+        which browsers never send to a server — but anyone holding the link
+        (forwarded chat, browser history, screenshot) can read the amount, memo
+        and Pay Address. A static link cannot expire or be revoked; making a new
+        link does not cancel this one. Send it only to your customer, and tell
+        them your fingerprint separately (call / known number) so they can
+        confirm the address is really yours.
+      </p>
+      <p class="mono small" id="vendorFingerprint"></p>
       <label><span data-i18n="yourLink">Your private request link</span>
         <input id="invoiceLink" readonly>
       </label>
@@ -128,11 +158,18 @@
         <a id="previewLink" class="btn" target="_blank" rel="noopener" data-i18n="preview">Preview payer view</a>
       </div>
 
-      <h3 data-i18n="receiptTitle">Selective-disclosure receipt</h3>
+      <h3 data-i18n="receiptTitle">Selective-disclosure record — not proof of payment</h3>
       <p class="sub" data-i18n="receiptSub">
         Family or accountant asks “kitna mila?” — reveal only what you choose.
-        The file carries a SHA-256 hash of the full invoice, so edits are detectable.
+        Honest limit: this record is self-issued. Its SHA-256 hash makes edits to
+        the invoice terms detectable, but it does not prove payment happened or
+        the amount paid — anyone can generate one without paying. It becomes
+        payment evidence only when you link a real AnomaPay proof/reference below
+        that the other person can verify in AnomaPay.
       </p>
+      <label><span data-i18n="proofRef">AnomaPay proof / reference (optional — paste after payment)</span>
+        <input id="proofRef" maxlength="200" placeholder="Leave empty until payment is confirmed in AnomaPay">
+      </label>
       <div class="checks">
         <label><input type="checkbox" id="revVendor" checked> <span data-i18n="rVendor">Business name</span></label>
         <label><input type="checkbox" id="revService" checked> <span data-i18n="rService">Service</span></label>
@@ -140,7 +177,7 @@
         <label><input type="checkbox" id="revDue" checked> <span data-i18n="rDue">Due date</span></label>
         <label><input type="checkbox" id="revMemo"> <span data-i18n="rMemo">Memo</span></label>
       </div>
-      <button id="downloadReceipt" class="btn" type="button" data-i18n="dlReceipt">Download receipt (JSON)</button>
+      <button id="downloadReceipt" class="btn" type="button" data-i18n="dlReceipt">Download record (JSON)</button>
     </div>
   </section>
 
@@ -150,6 +187,8 @@
     <p class="sub" data-i18n="checkSub">
       One wrong character can send money to nobody. We verify the 135-byte structure
       and CRC32 checksum from the official AnomaPay specification — in your browser.
+      That catches typos only: an attacker's valid address passes too, so always
+      confirm the fingerprint with the vendor outside the chat that sent it.
     </p>
     <label><span data-i18n="checkLabel">Pay Address</span>
       <textarea id="checkInput" rows="3" spellcheck="false" placeholder="Paste Pay Address"></textarea>
@@ -170,12 +209,42 @@
         <span data-i18n="s3">Cashing out to a normal wallet is visible again. PardaPay says this plainly — no “100% invisible” claims.</span></li>
     </ol>
     <p class="honest" data-i18n="scopeHonest">
-      Honest scope: PardaPay is the request + receipt layer. Real shielded settlement
+      Honest scope: PardaPay is the request + record layer. Real shielded settlement
       runs in AnomaPay (live on BNB Smart Chain). In-page Pay Address creation uses the
       official @anomaorg/anoma-app-sdk (bundled in this repo, runs in your browser,
       keys never leave your device). No funds move on this page, and no transaction
       hash is ever faked.
     </p>
+  </section>
+
+  <!-- Vendor workflow: differentiation proof -->
+  <section id="workflow" class="card">
+    <h2 data-i18n="wfTitle">The vendor workflow (why not just an address?)</h2>
+    <ol class="steps">
+      <li data-i18n="wf1">Quote privately: amount, service, due date and memo travel in one WhatsApp-ready link — a bare Pay Address carries none of that.</li>
+      <li data-i18n="wf2">Customer checks the checksum here, then confirms your fingerprint with you on a known number — typo and substitution are different risks, handled separately.</li>
+      <li data-i18n="wf3">Settlement stays in AnomaPay (shielded middle); deposit/withdraw edges are public and we say so.</li>
+      <li data-i18n="wf4">Afterwards, show family/accountant a selective record with the amount hidden — linked to the AnomaPay proof when they need evidence, not just your word.</li>
+    </ol>
+    <p class="honest" data-i18n="wfHonest">
+      Versus a public-chain address or UPI screenshot: your rate card is not
+      broadcast. Versus AnomaPay alone: the request, checksum check, fingerprint
+      step, Hindi UI and selective record are the counter AnomaPay does not ship.
+      What PardaPay does not do: hold funds, confirm settlement, revoke links,
+      or prove payment by itself.
+    </p>
+  </section>
+
+  <!-- Failure states, exact -->
+  <section id="failures" class="card">
+    <h2 data-i18n="failTitle">If something goes wrong</h2>
+    <ul class="steps">
+      <li data-i18n="fail1">Broken link / invalid checksum: do not pay. Ask the vendor for a fresh link and confirm the fingerprint by call.</li>
+      <li data-i18n="fail2">AnomaPay unavailable, no balance, or deposit needed: payment has not happened. Deposit/withdraw edges are public on BNB Chain.</li>
+      <li data-i18n="fail3">Paid the wrong address: PardaPay cannot reverse it and holds no funds. Only the receiver can return it — this is why the fingerprint step exists.</li>
+      <li data-i18n="fail4">No confirmation on this page is normal: settlement proof lives in AnomaPay. “Requested” on a PardaPay record never means “paid”.</li>
+      <li data-i18n="fail5">Lost keyring backup or its password: funds at that Pay Address cannot be recovered by PardaPay, Anoma or anyone else.</li>
+    </ul>
   </section>
 
   <footer>

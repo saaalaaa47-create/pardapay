@@ -71,3 +71,7 @@ textarea{resize:vertical;word-break:break-all}
 .check-out .bad{color:var(--red);font-weight:700}
 .steps li{margin:12px 0;color:var(--muted)} .steps strong{color:var(--text)}
 footer{color:var(--muted);text-align:center;padding:26px 0 8px;font-size:14px}
+.honest.warn{border-left-color:#e5484d;background:rgba(229,72,77,.09);color:var(--text,#eee)}
+.confirm-step{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-weight:600}
+.confirm-step input{width:20px;height:20px;margin-top:2px}
+button:disabled{opacity:.45;cursor:not-allowed}

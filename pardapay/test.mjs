@@ -8,6 +8,7 @@ import {
   buildInvoice, invoiceToFragment, invoiceFromFragment,
   privacyPreview, buildReceipt, verifyReceipt,
 } from "./lib/invoice.js";
+import { encryptKeyringBackup, decryptKeyringBackup } from "./lib/keyring-backup.js";
 
 let passed = 0;
 const t = (name, fn) => { fn(); passed++; console.log(`ok - ${name}`); };
@@ -58,7 +59,7 @@ t("one flipped character is rejected (checksum)", () => {
 t("garbage / empty / EVM address rejected", () => {
   assert.equal(isValidPayAddress(""), false);
   assert.equal(isValidPayAddress("hello"), false);
-  assert.equal(isValidPayAddress("0x18422236484b899438833c60aE719E6C0E14Dd50"), false);
+  assert.equal(isValidPayAddress("0x1111111111111111111111111111111111111111"), false);
 });
 
 t("base58 round-trip", () => {
@@ -108,6 +109,28 @@ await ta("selective receipt hides unrevealed fields and verifies", async () => {
   assert.equal(receipt.hiddenFieldCount, 3);
   assert.equal(await verifyReceipt(receipt, invoice), true);
   assert.equal(await verifyReceipt(receipt, { ...invoice, amount: 999 }), false);
+});
+
+await ta("receipt is self-issued record, never payment proof by itself", async () => {
+  const { invoice } = buildInvoice(raw);
+  const r = await buildReceipt(invoice, { vendor: true, service: true, amount: false, due: true, memo: false });
+  assert.equal(r.provesPayment, false);
+  assert.equal(r.proofLevel, "self-issued-record-only");
+  assert.equal(r.anomaProofRef, null);
+  assert.ok(r.note.includes("does NOT prove payment"));
+  const linked = await buildReceipt(invoice, { vendor: true }, "paid-claimed-linked-proof", "anoma-proof-xyz");
+  assert.equal(linked.provesPayment, false);
+  assert.equal(linked.proofLevel, "self-issued-record-linked-to-anomapay-proof");
+  assert.equal(linked.anomaProofRef, "anoma-proof-xyz");
+});
+
+await ta("keyring backup is password-encrypted, wrong password fails", async () => {
+  const secret = JSON.stringify({ privateKey: "DO-NOT-LEAK" });
+  const enc = await encryptKeyringBackup(secret, "correct horse battery");
+  assert.ok(!enc.includes("DO-NOT-LEAK"));
+  assert.equal(await decryptKeyringBackup(enc, "correct horse battery"), secret);
+  await assert.rejects(() => decryptKeyringBackup(enc, "wrong password!!"));
+  await assert.rejects(() => encryptKeyringBackup(secret, "short"));
 });
 
 console.log(`\nALL ${passed} TESTS PASS`);
