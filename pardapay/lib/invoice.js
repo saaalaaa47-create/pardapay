@@ -117,12 +117,16 @@ async function sha256Hex(text) {
 }
 
 /**
- * Selective-disclosure receipt: the vendor picks which fields a third party
- * (family, accountant, auditor) may see. The receipt carries a SHA-256 hash
- * of the FULL invoice so any later edit is detectable. It is a tamper-evident
- * record, not a blockchain proof — we say so on the receipt itself.
+ * Selective-disclosure record (NOT proof of payment): the vendor picks which
+ * fields a third party (family, accountant, auditor) may see. The SHA-256
+ * hash of the FULL invoice makes later edits to the revealed terms
+ * detectable IF the verifier also holds the original invoice. It is
+ * self-issued: anyone can generate one without paying, so by itself it
+ * proves neither that payment happened nor the amount paid. It only becomes
+ * payment evidence when linked to a real AnomaPay proof/reference the
+ * verifier can check independently (anomaProofRef).
  */
-export async function buildReceipt(invoice, reveal, status = "requested") {
+export async function buildReceipt(invoice, reveal, status = "requested", anomaProofRef = "") {
   const fullHash = await sha256Hex(JSON.stringify(invoice));
   const shown = {};
   if (reveal.vendor) shown.vendor = invoice.vendor;
@@ -134,14 +138,23 @@ export async function buildReceipt(invoice, reveal, status = "requested") {
   shown.payAddressFingerprint = payAddressFingerprint(invoice.payAddress);
   shown.status = status;
   shown.issuedAt = new Date().toISOString();
+  const proofRef = String(anomaProofRef || "").trim().slice(0, 200);
   return {
     type: "pardapay-selective-receipt",
-    version: 1,
+    version: 2,
+    proofLevel: proofRef ? "self-issued-record-linked-to-anomapay-proof" : "self-issued-record-only",
+    provesPayment: false,
+    anomaProofRef: proofRef || null,
     shown,
     hiddenFieldCount: ["vendor", "service", "amount", "due", "memo"]
       .filter((k) => !reveal[k]).length,
     fullInvoiceSha256: fullHash,
-    note: "Tamper-evident record of the invoice terms. Settlement happens in AnomaPay; this file is not a transaction hash or blockchain proof.",
+    note:
+      "Self-issued, tamper-evident record of the invoice terms only. The hash detects edits " +
+      "against the original invoice; it does NOT prove payment happened or the amount paid. " +
+      (proofRef
+        ? "Payment evidence is the linked AnomaPay proof/reference — verify it independently in AnomaPay; PardaPay did not verify it."
+        : "No AnomaPay proof is linked, so treat this as a request record, not a paid receipt."),
   };
 }
 
